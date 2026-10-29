@@ -1,46 +1,22 @@
-<!-- The Footer -->
-
-<footer aria-label="Site Info" class="
-    d-flex flex-column justify-content-center text-muted
-    flex-lg-row justify-content-lg-between align-items-lg-center pb-lg-3
-  ">
-  <p>
-    {{- '©' }}
-    <time>{{ 'now' | date: '%Y' }}</time>
-
-    {% if site.social.links %}
-    <a href="{{ site.social.links[0] }}">{{ site.social.name }}</a>.
-    {% else %}
-    <em class="fst-normal">{{ site.social.name }}</em>.
-    {% endif %}
-
-    {% if site.data.locales[include.lang].copyright.brief %}
-    <span data-bs-toggle="tooltip" data-bs-placement="top"
-      title="{{ site.data.locales[include.lang].copyright.verbose }}">
-      {{- site.data.locales[include.lang].copyright.brief -}}
-    </span>
-    {% endif %}
-  </p>
-
-  <p>
-    {%- capture _platform -%}
-    <a href="https://jekyllrb.com" target="_blank" rel="noopener">Jekyll</a>
-    {%- endcapture -%}
-
-    {%- capture _theme -%}
-    <a data-bs-toggle="tooltip" data-bs-placement="top" title="v{{ theme.version }}"
-      href="https://github.com/cotes2020/jekyll-theme-chirpy" target="_blank" rel="noopener">Chirpy</a>
-    {%- endcapture -%}
-
-    {{ site.data.locales[include.lang].meta | replace: ':PLATFORM', _platform | replace: ':THEME', _theme }}
-  </p>
-  <div style="display: inline-block; vertical-align: middle; margin-left: 0.5rem;">
-    <a href="https://www.easycounter.com/">
-      <img class="hover_image" src="https://www.easycounter.com/counter.php?dalajiyouxiang" border="0"
-        alt="stats counter" style="display:inline">
-    </a>
-    <i>
-      <font face="Arial" size="2">unique visitors since April 2019</font>
-    </i>
+<footer class="site-footer" aria-label="Site information">
+  <nav class="footer-nav" aria-label="Footer navigation">
+    <a href="{{ '/' | relative_url }}">Home</a>
+    <a href="{{ '/blog/' | relative_url }}">Writing</a>
+    <a href="{{ '/about/' | relative_url }}">About</a>
+    <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+  </nav>
+  <div class="footer-bottom">
+    <span>© {{ 'now' | date: '%Y' }} Chunyang Wen</span>
+    <div class="theme-picker dropdown">
+      <button id="mode-toggle" class="quiet-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Color theme">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+        <span>Appearance</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-label="Color theme">
+        <li><button class="dropdown-item" data-theme-mode="light" type="button">Light</button></li>
+        <li><button class="dropdown-item" data-theme-mode="dark" type="button">Dark</button></li>
+        <li><button class="dropdown-item" data-theme-mode="system" type="button">System</button></li>
+      </ul>
+    </div>
   </div>
 </footer>

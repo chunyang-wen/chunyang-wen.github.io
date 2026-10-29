@@ -1,0 +1,56 @@
+---
+layout: compress
+---
+<!doctype html>
+{% include origin-type.html %}
+{% include lang.html %}
+<html lang="{{ page.lang | default: site.alt_lang | default: site.lang }}"{% if site.theme_mode == 'light' or site.theme_mode == 'dark' %} data-bs-theme="{{ site.theme_mode }}"{% endif %}>
+  {% include head.html lang=lang %}
+  <body class="layout-{{ page.layout }}">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <!-- Keep the theme's sidebar hooks for its bundled search controls. -->
+    <aside id="sidebar" hidden></aside>
+    <div id="main-wrapper" class="site-shell">
+      <div class="container site-container">
+        {% include topbar.html lang=lang %}
+        <div class="row site-main-row">
+          <main id="main-content" class="col-12" aria-label="Main content" tabindex="-1">
+            {% if layout.layout == 'default' %}
+              {% include refactor-content.html content=content lang=lang %}
+            {% else %}
+              {{ content }}
+            {% endif %}
+          </main>
+          {% if layout.panel_includes %}
+            <aside id="panel-wrapper" aria-label="Article contents">
+              {% for item in layout.panel_includes %}
+                {% assign include_path = item | append: '.html' %}
+                {% include {{ include_path }} lang=lang %}
+              {% endfor %}
+            </aside>
+          {% endif %}
+        </div>
+        <div class="row site-tail-row">
+          <div id="tail-wrapper" class="col-12">
+            {% for item in layout.tail_includes %}
+              {% assign include_path = item | append: '.html' %}
+              {% include {{ include_path }} lang=lang %}
+            {% endfor %}
+            {% include footer.html lang=lang %}
+          </div>
+        </div>
+        {% include search-results.html lang=lang %}
+      </div>
+      <button id="back-to-top" type="button" class="btn" aria-label="Back to top">
+        <span aria-hidden="true">↑</span>
+      </button>
+    </div>
+    <div id="mask" class="d-none"></div>
+    {% if site.pwa.enabled %}{% include notification.html lang=lang %}{% endif %}
+    {% for item in layout.script_includes %}
+      {% assign include_path = item | append: '.html' %}
+      {% include {{ include_path }} %}
+    {% endfor %}
+    {% include search-loader.html lang=lang %}
+  </body>
+</html>

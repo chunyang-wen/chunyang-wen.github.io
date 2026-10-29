@@ -1,88 +1,16 @@
-<!-- The Top Bar -->
-
-{% assign blog_home_url = '/blog/' | relative_url %}
-
-<header id="topbar-wrapper" class="flex-shrink-0" aria-label="Top Bar">
-  <div
-    id="topbar"
-    class="d-flex align-items-center justify-content-between px-lg-3 h-100"
-  >
-    <nav id="breadcrumb" aria-label="Breadcrumb">
-      {% assign paths = page.url | split: '/' %}
-
-      {% if paths.size == 0 or page.layout == 'home' %}
-        <!-- index page -->
-        <span>{{ site.data.locales[include.lang].tabs.home | capitalize }}</span>
-
-      {% else %}
-        {% for item in paths %}
-          {% if forloop.first %}
-            <span>
-              <a href="{{ blog_home_url }}">
-                {{- site.data.locales[include.lang].tabs.home | capitalize -}}
-              </a>
-            </span>
-
-          {% elsif forloop.last %}
-            {% if page.collection == 'tabs' %}
-              <span>{{ site.data.locales[include.lang].tabs[item] | default: page.title }}</span>
-            {% else %}
-              <span>{{ page.title }}</span>
-            {% endif %}
-
-          {% elsif page.layout == 'category' or page.layout == 'tag' %}
-            {% unless item == 'blog' %}
-              <span>
-                {% if item == 'categories' or item == 'tags' or item == 'archives' %}
-                  {% assign crumb_url = '/blog/' | append: item | append: '/' %}
-                {% else %}
-                  {% assign crumb_url = item | append: '/' %}
-                {% endif %}
-                <a href="{{ crumb_url | relative_url }}">
-                  {{- site.data.locales[include.lang].tabs[item] | default: page.title -}}
-                </a>
-              </span>
-            {% endunless %}
-          {% endif %}
-        {% endfor %}
-      {% endif %}
+<header id="topbar-wrapper" aria-label="Site header">
+  <div id="topbar" class="site-header">
+    <a id="topbar-title" class="site-name" href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Chunyang Wen</a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="{{ '/blog/' | relative_url }}"{% if page.url contains '/blog/' and page.url != '/blog/about/' %} aria-current="page"{% endif %}>Writing</a>
+      <a href="{{ '/about/' | relative_url }}"{% if page.url == '/about/' %} aria-current="page"{% endif %}>About</a>
     </nav>
-    <!-- endof #breadcrumb -->
-
-    <button type="button" id="sidebar-trigger" class="btn btn-link" aria-label="Sidebar">
-      <i class="fas fa-bars fa-fw"></i>
-    </button>
-
-    <div id="topbar-title">
-      {% if page.url == '/blog/' %}
-        Blog
-      {% elsif page.layout == 'home' %}
-        {{- site.data.locales[include.lang].title | default: site.title -}}
-      {% elsif page.collection == 'tabs' or page.layout == 'page' %}
-        {%- capture tab_key -%}{{ page.url | split: '/' }}{%- endcapture -%}
-        {{- site.data.locales[include.lang].tabs[tab_key] | default: page.title -}}
-      {% else %}
-        {{- site.data.locales[include.lang].layout[page.layout] | default: page.layout | capitalize -}}
-      {% endif %}
-    </div>
-
-    <button type="button" id="search-trigger" class="btn btn-link" aria-label="Search">
-      <i class="fas fa-search fa-fw"></i>
-    </button>
-
-    <search id="search" class="align-items-center ms-3 ms-lg-0">
-      <i class="fas fa-search fa-fw"></i>
-      <input
-        class="form-control"
-        id="search-input"
-        type="search"
-        aria-label="search"
-        autocomplete="off"
-        placeholder="{{ site.data.locales[include.lang].search.hint | capitalize }}..."
-      >
+    <button id="sidebar-trigger" type="button" hidden aria-label="Sidebar"></button>
+    <button id="search-trigger" class="quiet-button" type="button" aria-label="Search writing">Search</button>
+    <search id="search" aria-label="Search writing">
+      <label class="visually-hidden" for="search-input">Search writing</label>
+      <input id="search-input" type="search" autocomplete="off" placeholder="Search writing…">
     </search>
-    <button type="button" class="btn btn-link text-decoration-none" id="search-cancel">
-      {{- site.data.locales[include.lang].search.cancel -}}
-    </button>
+    <button id="search-cancel" class="quiet-button" type="button">Close</button>
   </div>
 </header>

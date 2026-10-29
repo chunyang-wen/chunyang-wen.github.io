@@ -18,12 +18,12 @@ timezone: Asia/Shanghai
 # jekyll-seo-tag settings › https://github.com/jekyll/jekyll-seo-tag/blob/master/docs/usage.md
 # ↓ --------------------------
 
-title: CoolMind # the main title
+title: Chunyang Wen # the main title
 
-tagline: "If you cannot measure it, you cannot improve it." # it will display as the subtitle
+tagline: "Software, systems, and small useful things."
 
 description: >- # used by seo meta and the atom feed
-  If you cannot measure it, you cannot improve it.
+  Notes on AI/ML infrastructure, distributed systems, and the small tools I build.
 
 # Fill in the protocol & hostname for your site.
 # E.g. 'https://username.github.io', note that it does not end with a '/'.
@@ -38,7 +38,7 @@ twitter:
 social:
   # Change to your full name.
   # It will be displayed as the default author of the posts and the copyright owner in the Footer
-  name: chunyang
+  name: Chunyang Wen
   email: chunyang.wen@gmail.com # change to your email address
   links:
     # The first element serves as the copyright owner's link
@@ -90,7 +90,7 @@ pageviews:
 #     light — Use the light color scheme
 #     dark — Use the dark color scheme
 #
-theme_mode: light # [light | dark]
+theme_mode: # Follow the system, with a shared light/dark preference across pages.
 
 # The CDN endpoint for media resources.
 # Notice that once it is assigned, the CDN url

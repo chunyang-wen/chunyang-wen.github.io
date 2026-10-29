@@ -1,0 +1,20 @@
+intro: I work on AI/ML infrastructure and distributed systems. I also build small tools and write about software.
+
+projects:
+  - name: CodexDashboard
+    url: https://www.chunyangwen.com/CodexDashboard/
+    description: A local-first macOS app for exploring Codex activity, sessions, and usage.
+    kind: macOS app
+  - name: Sword
+    url: https://www.chunyangwen.com/sword/
+    description: A browser toolbox for formatting, converting, and inspecting everyday developer data.
+    kind: Web tools
+  - name: Wonder
+    url: https://www.chunyangwen.com/wonder/
+    description: An illustrated library for exploring nature, architecture, language, and stories.
+    kind: Illustrated library
+
+writing:
+  - /blog/infrastructure/deep-dive-into-dns-architecture-hijacks-and-timeouts.html
+  - /blog/machine-learning/some-ml-basic-concepts.html
+  - /blog/macos/xcode/sparkle-integration-guide.html
