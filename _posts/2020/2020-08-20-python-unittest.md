@@ -3,6 +3,8 @@ layout: post
 title: Python unittest and unittest.mock
 categories: [python]
 tags: [python]
+redirect_from:
+  - /posts/python-unittest/
 image: /images/posts/2020/python-unittest/cover.png
 ---
 

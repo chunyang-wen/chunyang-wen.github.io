@@ -4,7 +4,8 @@ title: C++ STL algorithm
 categories: [stl]
 tags: [cpp]
 redirect_from:
- - /cpp/cpp-algorithm-collection
+  - /cpp/cpp-algorithm-collection
+  - /posts/cpp-algorithm-collection/
 image: /images/posts/2019/cpp-algorithm-collection/cover.png
 ---
 

@@ -3,6 +3,8 @@ layout: post
 title: Construct the Rectangle
 categories: [leetcode]
 tags: [leetcode]
+redirect_from:
+  - /posts/construct-the-rectangle/
 image: /images/posts/2025/construct-the-rectangle/cover.png
 ---
 

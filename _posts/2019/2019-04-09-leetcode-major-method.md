@@ -3,6 +3,8 @@ layout: post
 title: Majority Element I && II
 categories: [algorithm]
 tags: [leetcode]
+redirect_from:
+  - /posts/leetcode-major-method/
 hidden: true
 image: /images/posts/2019/leetcode-major-method/cover.png
 ---

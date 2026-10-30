@@ -3,6 +3,8 @@ layout: post
 title: std::ofstream in cpp
 categories: [cpp]
 tags: [cpp]
+redirect_from:
+  - /posts/cpp-ofstream/
 image: /images/posts/2019/cpp-ofstream/cover.png
 ---
 

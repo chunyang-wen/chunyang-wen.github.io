@@ -1,10 +1,12 @@
 ---
 layout: post
 title: Diagram in UML
-category: [blog, tools]
+categories: [tools]
 tags: [tools]
 redirect_from:
- - /tools/class-diagram-in-uml
+  - /tools/class-diagram-in-uml
+  - /posts/class-diagram-in-uml/
+  - /blog/blog/tools/class-diagram-in-uml.html
 image: /images/posts/2017/class-diagram-in-uml/cover.png
 ---
 

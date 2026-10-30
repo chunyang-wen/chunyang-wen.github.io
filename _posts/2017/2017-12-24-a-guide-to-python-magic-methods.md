@@ -1,10 +1,12 @@
 ---
 layout: post
-titile: A guide to Python's Magic Methods
-category: [blog, translating]
+title: A guide to Python's Magic Methods
+categories: [translating]
 tags: [python]
 redirect_from:
   - /python/a-guide-to-python-magic-methods
+  - /posts/a-guide-to-python-magic-methods/
+  - /blog/blog/translating/a-guide-to-python-magic-methods.html
 image: /images/posts/2017/a-guide-to-python-magic-methods/cover.png
 ---
 

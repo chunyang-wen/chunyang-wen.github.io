@@ -4,7 +4,8 @@ title: C++ STL algo base
 categories: [stl]
 tags: [cpp]
 redirect_from:
- - /cpp/cpp-algorithm-base
+  - /cpp/cpp-algorithm-base
+  - /posts/cpp-algorithm-base/
 image: /images/posts/2019/cpp-algorithm-base/cover.png
 ---
 

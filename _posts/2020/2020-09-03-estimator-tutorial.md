@@ -3,6 +3,8 @@ layout: post
 title: Estimator a tutorial
 categories: [tensorflow]
 tags: [tensorflow]
+redirect_from:
+  - /posts/estimator-tutorial/
 image: /images/posts/2020/estimator-tutorial/cover.png
 ---
 

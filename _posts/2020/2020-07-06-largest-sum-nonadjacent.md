@@ -3,6 +3,8 @@ layout: post
 title: Maximum non-adjacent sum
 categories: [algorithm]
 tags: [dailycodingproblem, airbnb]
+redirect_from:
+  - /posts/largest-sum-nonadjacent/
 hidden: true
 image: /images/posts/2020/largest-sum-nonadjacent/cover.png
 ---

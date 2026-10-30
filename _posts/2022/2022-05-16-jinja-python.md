@@ -3,6 +3,8 @@ layout: post
 title: Python Jinja2
 categories: [python]
 tags: [python]
+redirect_from:
+  - /posts/jinja-python/
 image: /images/posts/2022/jinja-python/cover.png
 ---
 

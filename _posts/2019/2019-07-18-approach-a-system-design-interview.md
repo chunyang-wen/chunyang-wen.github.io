@@ -4,7 +4,8 @@ title: Approach a System Design Interview
 categories: [design]
 tags: [reading]
 redirect_from:
- - /interview/approach-a-system-design-interview
+  - /interview/approach-a-system-design-interview
+  - /posts/approach-a-system-design-interview/
 image: /images/posts/2019/approach-a-system-design-interview/cover.png
 ---
 

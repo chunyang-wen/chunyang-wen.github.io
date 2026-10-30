@@ -3,6 +3,8 @@ layout: post
 title: How does tensorflow create a kernel?
 categories: [tensorflow]
 tags: [tensorflow]
+redirect_from:
+  - /posts/tensorflow-kernel-creation/
 image: /images/posts/2020/tensorflow-kernel-creation/cover.png
 ---
 

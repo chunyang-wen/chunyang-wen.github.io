@@ -3,6 +3,8 @@ layout: post
 title: Combinations of words
 categories: [algorithm]
 tags: [dailycodingproblem, microsoft]
+redirect_from:
+  - /posts/combinations-of-words/
 hidden: true
 image: /images/posts/2020/combinations-of-words/cover.png
 ---
