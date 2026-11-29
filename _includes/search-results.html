@@ -1,10 +1,97 @@
 <!-- The Search results -->
 
+{% assign MAX_TAGS = 12 %}
+{% assign size_list = '' | split: '' %}
+{% assign tag_list = '' | split: '' %}
+
+{% for tag in site.tags %}
+  {% assign size = tag | last | size %}
+  {% assign size_list = size_list | push: size %}
+  {% assign tag_str = tag | first | append: '::' | append: size %}
+  {% assign tag_list = tag_list | push: tag_str %}
+{% endfor %}
+
+{% assign size_list = size_list | sort | reverse %}
+{% assign tag_list = tag_list | sort_natural %}
+{% assign popular_tags = '' | split: '' %}
+
+{% for size in size_list limit: MAX_TAGS %}
+  {% for tag_str in tag_list %}
+    {% assign tag_parts = tag_str | split: '::' %}
+    {% assign tag_name = tag_parts | first %}
+    {% assign tag_size = tag_parts | last | plus: 0 %}
+    {% if tag_size == size %}
+      {% unless popular_tags contains tag_str %}
+        {% assign popular_tags = popular_tags | push: tag_str %}
+        {% break %}
+      {% endunless %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
 <div id="search-result-wrapper" class="d-flex justify-content-center d-none">
-  <div class="col-11 content">
-    <div id="search-hints">
-      {% include_cached trending-tags.html lang=include.lang %}
+  <div class="col-11 content search-panel">
+    <p id="search-input-hint" class="search-helper-text">
+      Search {{ site.posts.size }} articles by title, tag, or keyword. Press <kbd>Esc</kbd> to close.
+    </p>
+    <div id="search-hints" class="search-hints">
+      {% if popular_tags.size > 0 %}
+        <section class="search-hint-group" aria-labelledby="search-popular-tags-heading">
+          <div class="section-heading">
+            <h2 id="search-popular-tags-heading" class="section-label">Popular tags</h2>
+            <a class="subtle-link" href="{{ '/blog/tags/' | relative_url }}">All tags <span aria-hidden="true">→</span></a>
+          </div>
+          <ul class="search-chip-list" role="list">
+            {% for tag_str in popular_tags %}
+              {% assign tag_parts = tag_str | split: '::' %}
+              {% assign tag_name = tag_parts | first %}
+              {% assign tag_size = tag_parts | last %}
+              <li>
+                <button
+                  type="button"
+                  class="search-hint-chip"
+                  data-search-query="{{ tag_name | escape }}"
+                >
+                  <span class="search-chip-label">{{ tag_name }}</span>
+                  <span class="search-chip-count" aria-hidden="true">{{ tag_size }}</span>
+                </button>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {% if site.posts.size > 0 %}
+        <section class="search-hint-group" aria-labelledby="search-recent-titles-heading">
+          <div class="section-heading">
+            <h2 id="search-recent-titles-heading" class="section-label">Recent titles</h2>
+            <a class="subtle-link" href="{{ '/blog/' | relative_url }}">All writing <span aria-hidden="true">→</span></a>
+          </div>
+          <ul class="writing-list search-recent-list" role="list">
+            {% for post in site.posts limit: 6 %}
+              <li>
+                <div class="search-recent-main">
+                  <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+                  {% if post.tags.size > 0 %}
+                    <div class="search-recent-tags">
+                      {% for tag in post.tags limit: 3 %}
+                        <button
+                          type="button"
+                          class="search-inline-tag"
+                          data-search-query="{{ tag | escape }}"
+                        >#{{ tag }}</button>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+                <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%b %Y' }}</time>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
     </div>
-    <div id="search-results" class="d-flex flex-wrap justify-content-center text-muted mt-3"></div>
+    <div id="search-status" class="search-status" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="search-results" class="search-results"></div>
   </div>
 </div>

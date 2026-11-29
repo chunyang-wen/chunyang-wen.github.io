@@ -1,47 +1,515 @@
 <!--
-  Jekyll Simple Search loader
-  See: <https://github.com/christian-fei/Simple-Jekyll-Search>
+  Interactive site search with tag/title hints, ranked multi-term matching,
+  and keyboard/IME-safe interactions.
 -->
-
-{% capture result_elem %}
-  <article class="px-1 px-sm-2 px-lg-4 px-xl-0">
-    <header>
-      <h2><a href="{url}">{title}</a></h2>
-      <div class="post-meta d-flex flex-column flex-sm-row text-muted mt-1 mb-1">
-        {categories}
-        {tags}
-      </div>
-    </header>
-    <p>{content}</p>
-  </article>
-{% endcapture %}
-
-{% capture not_found %}<p class="mt-5">{{ site.data.locales[include.lang].search.no_results }}</p>{% endcapture %}
-
 <script>
-  {% comment %} Note: dependent library will be loaded in `js-selector.html` {% endcomment %}
   document.addEventListener('DOMContentLoaded', () => {
-    SimpleJekyllSearch({
-      searchInput: document.getElementById('search-input'),
-      resultsContainer: document.getElementById('search-results'),
-      json: '{{ '/assets/js/data/search.json' | relative_url }}',
-      searchResultTemplate: '{{ result_elem | strip_newlines }}',
-      noResultsText: '{{ not_found }}',
-      templateMiddleware: function(prop, value, template) {
-        if (prop === 'categories') {
-          if (value === '') {
-            return `${value}`;
-          } else {
-            return `<div class="me-sm-4"><i class="far fa-folder fa-fw"></i>${value}</div>`;
+    const searchUrl = {{ '/assets/js/data/search.json' | relative_url | jsonify }};
+    const trigger = document.getElementById('search-trigger');
+    const cancel = document.getElementById('search-cancel');
+    const input = document.getElementById('search-input');
+    const clearBtn = document.getElementById('search-clear');
+    const wrapper = document.getElementById('search-result-wrapper');
+    const helperText = document.getElementById('search-input-hint');
+    const hints = document.getElementById('search-hints');
+    const status = document.getElementById('search-status');
+    const results = document.getElementById('search-results');
+
+    if (!trigger || !cancel || !input || !wrapper || !results) {
+      return;
+    }
+
+    const DEFAULT_LIMIT = 20;
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    let posts = null;
+    let loadingPromise = null;
+    let loadFailed = false;
+    let statusTimer = null;
+    let showAllCurrent = false;
+
+    const splitMeta = (value) =>
+      String(value || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+    const formatDate = (raw) => {
+      const match = String(raw || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!match) return '';
+      const year = match[1];
+      const monthIndex = Number(match[2]) - 1;
+      const month = MONTHS[monthIndex] || '';
+      return month ? `${month} ${year}` : year;
+    };
+
+    const normalizePosts = (items) =>
+      items.map((item, index) => {
+        const tags = splitMeta(item.tags);
+        const categories = splitMeta(item.categories);
+        const title = String(item.title || '');
+        const content = String(item.content || '').replace(/\s+/g, ' ').trim();
+        return {
+          index,
+          title,
+          titleLower: title.toLowerCase(),
+          url: String(item.url || ''),
+          tags,
+          tagsLower: tags.map((t) => t.toLowerCase()),
+          categories,
+          categoriesLower: categories.map((c) => c.toLowerCase()),
+          dateRaw: String(item.date || ''),
+          dateLabel: formatDate(item.date),
+          content,
+          contentLower: content.toLowerCase()
+        };
+      });
+
+    const loadIndex = () => {
+      if (posts) return Promise.resolve(posts);
+      if (loadingPromise) return loadingPromise;
+
+      loadFailed = false;
+      loadingPromise = fetch(searchUrl)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          posts = normalizePosts(Array.isArray(data) ? data : []);
+          return posts;
+        })
+        .catch(() => {
+          loadFailed = true;
+          loadingPromise = null;
+          return null;
+        });
+
+      return loadingPromise;
+    };
+
+    const isSearchOpen = () => cancel.classList.contains('d-block');
+
+    const announceStatus = (message, immediate = false) => {
+      if (!status) return;
+      clearTimeout(statusTimer);
+      if (!message) {
+        status.textContent = '';
+        return;
+      }
+      if (immediate) {
+        status.textContent = message;
+        return;
+      }
+      statusTimer = setTimeout(() => {
+        status.textContent = message;
+      }, 280);
+    };
+
+    const parseQuery = (raw) => {
+      const cleaned = raw.trim();
+      if (!cleaned) return [];
+      return cleaned
+        .split(/\s+/)
+        .map((token) => {
+          const lower = token.toLowerCase();
+          if (lower.startsWith('tag:') && lower.length > 4) {
+            return { term: lower.slice(4), scope: 'tag' };
           }
+          if (lower.startsWith('#') && lower.length > 1) {
+            return { term: lower.slice(1), scope: 'tag' };
+          }
+          return { term: lower, scope: 'any' };
+        })
+        .filter((item) => item.term.length > 0);
+    };
+
+    const scorePost = (post, tokens, fullQueryLower) => {
+      let score = 0;
+
+      for (const { term, scope } of tokens) {
+        const exactTag = post.tagsLower.includes(term);
+        const exactCat = post.categoriesLower.includes(term);
+        const prefixTag = !exactTag && post.tagsLower.some((t) => t.startsWith(term));
+        const partialTag = !exactTag && !prefixTag && post.tagsLower.some((t) => t.includes(term));
+        const partialCat = !exactCat && post.categoriesLower.some((c) => c.includes(term));
+
+        if (scope === 'tag') {
+          if (exactTag) {
+            score += 120;
+          } else if (exactCat) {
+            score += 100;
+          } else if (prefixTag) {
+            score += 60;
+          } else if (partialTag || partialCat) {
+            score += 35;
+          } else {
+            return 0;
+          }
+          continue;
         }
 
-        if (prop === 'tags') {
-          if (value === '') {
-            return `${value}`;
-          } else {
-            return `<div><i class="fa fa-tag fa-fw"></i>${value}</div>`;
+        const inTitle = post.titleLower.includes(term);
+        const inContent = post.contentLower.includes(term);
+
+        if (!exactTag && !exactCat && !prefixTag && !partialTag && !partialCat && !inTitle && !inContent) {
+          return 0;
+        }
+
+        if (exactTag) score += 100;
+        if (exactCat) score += 85;
+        if (inTitle) score += 55;
+        if (prefixTag) score += 35;
+        if (partialTag) score += 25;
+        if (partialCat) score += 20;
+        if (inContent) score += 10;
+      }
+
+      if (tokens.length > 1 && fullQueryLower) {
+        if (post.titleLower.includes(fullQueryLower)) score += 70;
+        else if (post.contentLower.includes(fullQueryLower)) score += 20;
+      }
+
+      return score;
+    };
+
+    const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const appendHighlighted = (container, text, terms) => {
+      if (!text) return;
+      const uniqueTerms = [...new Set(terms.filter((t) => t.length > 0))].sort((a, b) => b.length - a.length);
+      if (uniqueTerms.length === 0) {
+        container.appendChild(document.createTextNode(text));
+        return;
+      }
+
+      const regex = new RegExp(`(${uniqueTerms.map(escapeRegExp).join('|')})`, 'gi');
+      let lastIndex = 0;
+      let match;
+
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const mark = document.createElement('mark');
+        mark.className = 'search-mark';
+        mark.textContent = match[0];
+        container.appendChild(mark);
+        lastIndex = regex.lastIndex;
+      }
+
+      if (lastIndex < text.length) {
+        container.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+    };
+
+    const buildSnippet = (content, terms, maxLength = 190) => {
+      if (!content) return '';
+      if (content.length <= maxLength) return content;
+
+      const lower = content.toLowerCase();
+      let firstPos = -1;
+      for (const term of terms) {
+        const idx = lower.indexOf(term);
+        if (idx !== -1 && (firstPos === -1 || idx < firstPos)) {
+          firstPos = idx;
+        }
+      }
+
+      let start = 0;
+      if (firstPos > 50) {
+        start = Math.max(0, firstPos - 60);
+        const spacePos = content.indexOf(' ', start);
+        if (spacePos !== -1 && spacePos < firstPos) {
+          start = spacePos + 1;
+        }
+      }
+
+      let end = Math.min(content.length, start + maxLength);
+      if (end < content.length) {
+        const lastSpace = content.lastIndexOf(' ', end);
+        if (lastSpace > start + maxLength * 0.6) {
+          end = lastSpace;
+        }
+      }
+
+      const prefix = start > 0 ? '…' : '';
+      const suffix = end < content.length ? '…' : '';
+      return `${prefix}${content.slice(start, end).trim()}${suffix}`;
+    };
+
+    const applyQuery = (query) => {
+      showAllCurrent = false;
+      input.value = query;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    };
+
+    const renderEmptyState = (query) => {
+      const box = document.createElement('div');
+      box.className = 'search-empty';
+
+      const msg = document.createElement('p');
+      msg.className = 'search-empty-title';
+      msg.textContent = `No articles matched “${query}”.`;
+      box.appendChild(msg);
+
+      const hint = document.createElement('p');
+      hint.className = 'search-empty-copy';
+      hint.textContent = 'Try a shorter keyword, or pick a popular tag below:';
+      box.appendChild(hint);
+
+      const popularButtons = hints ? [...hints.querySelectorAll('.search-hint-chip')].slice(0, 6) : [];
+      if (popularButtons.length > 0) {
+        const list = document.createElement('ul');
+        list.className = 'search-chip-list';
+        list.setAttribute('role', 'list');
+
+        for (const sourceBtn of popularButtons) {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'search-hint-chip';
+          btn.dataset.searchQuery = sourceBtn.dataset.searchQuery || '';
+          const label = document.createElement('span');
+          label.className = 'search-chip-label';
+          label.textContent = btn.dataset.searchQuery;
+          btn.appendChild(label);
+          li.appendChild(btn);
+          list.appendChild(li);
+        }
+        box.appendChild(list);
+      }
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'quiet-button search-reset-btn';
+      resetBtn.textContent = 'Clear search';
+      resetBtn.addEventListener('click', () => applyQuery(''));
+      box.appendChild(resetBtn);
+
+      results.replaceChildren(box);
+    };
+
+    const renderResults = (rawQuery) => {
+      const trimmed = rawQuery.trim();
+      if (clearBtn) clearBtn.hidden = rawQuery.length === 0;
+      if (helperText) helperText.hidden = trimmed.length > 0;
+
+      if (!trimmed) {
+        if (hints && isSearchOpen()) {
+          hints.classList.remove('d-none');
+        }
+        results.replaceChildren();
+        announceStatus('', true);
+        return;
+      }
+
+      if (!posts) {
+        if (loadFailed) {
+          const err = document.createElement('p');
+          err.className = 'search-empty-copy';
+          err.textContent = 'Search index could not be loaded. Please try again.';
+          results.replaceChildren(err);
+          announceStatus('Search index could not be loaded.', true);
+        } else {
+          const loading = document.createElement('p');
+          loading.className = 'search-empty-copy';
+          loading.textContent = 'Loading articles…';
+          results.replaceChildren(loading);
+          loadIndex().then(() => {
+            if (input.value.trim() === trimmed) {
+              renderResults(input.value);
+            }
+          });
+        }
+        return;
+      }
+
+      const tokens = parseQuery(trimmed);
+      const terms = tokens.map((t) => t.term);
+      const fullQueryLower = trimmed.replace(/^#/, '').toLowerCase();
+
+      const matches = [];
+      for (const post of posts) {
+        const score = scorePost(post, tokens, fullQueryLower);
+        if (score > 0) {
+          matches.push({ post, score });
+        }
+      }
+
+      matches.sort((a, b) => b.score - a.score || a.post.index - b.post.index);
+
+      if (matches.length === 0) {
+        renderEmptyState(trimmed);
+        announceStatus(`No results for “${trimmed}”.`);
+        return;
+      }
+
+      const total = matches.length;
+      const visible = showAllCurrent ? matches : matches.slice(0, DEFAULT_LIMIT);
+      const fragment = document.createDocumentFragment();
+
+      for (const { post } of visible) {
+        const article = document.createElement('article');
+        article.className = 'search-result-item';
+
+        const header = document.createElement('header');
+        header.className = 'search-result-header';
+
+        const heading = document.createElement('h2');
+        const link = document.createElement('a');
+        link.href = post.url;
+        appendHighlighted(link, post.title, terms);
+        heading.appendChild(link);
+        header.appendChild(heading);
+
+        if (post.dateLabel) {
+          const time = document.createElement('time');
+          time.textContent = post.dateLabel;
+          header.appendChild(time);
+        }
+
+        article.appendChild(header);
+
+        const snippet = buildSnippet(post.content, terms);
+        if (snippet) {
+          const excerpt = document.createElement('p');
+          excerpt.className = 'search-result-excerpt';
+          appendHighlighted(excerpt, snippet, terms);
+          article.appendChild(excerpt);
+        }
+
+        if (post.categories.length > 0 || post.tags.length > 0) {
+          const meta = document.createElement('div');
+          meta.className = 'search-result-meta';
+
+          for (const category of post.categories) {
+            const catBtn = document.createElement('button');
+            catBtn.type = 'button';
+            catBtn.className = 'search-inline-cat';
+            catBtn.dataset.searchQuery = category;
+            appendHighlighted(catBtn, category, terms);
+            meta.appendChild(catBtn);
           }
+
+          for (const tag of post.tags) {
+            const tagBtn = document.createElement('button');
+            tagBtn.type = 'button';
+            tagBtn.className = 'search-inline-tag';
+            tagBtn.dataset.searchQuery = tag;
+            tagBtn.appendChild(document.createTextNode('#'));
+            appendHighlighted(tagBtn, tag, terms);
+            meta.appendChild(tagBtn);
+          }
+
+          article.appendChild(meta);
+        }
+
+        fragment.appendChild(article);
+      }
+
+      if (!showAllCurrent && total > DEFAULT_LIMIT) {
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'quiet-button search-more-btn';
+        moreBtn.textContent = `Show all ${total} results`;
+        moreBtn.addEventListener('click', () => {
+          showAllCurrent = true;
+          renderResults(input.value);
+        });
+        fragment.appendChild(moreBtn);
+      }
+
+      results.replaceChildren(fragment);
+      const countText = total === 1 ? `1 result for “${trimmed}”` : `${total} results for “${trimmed}”`;
+      announceStatus(countText);
+    };
+
+    const syncOpenState = () => {
+      trigger.setAttribute('aria-expanded', 'true');
+      if (clearBtn) clearBtn.hidden = input.value.length === 0;
+      if (helperText) helperText.hidden = input.value.trim().length > 0;
+      loadIndex();
+      if (input.value.trim()) {
+        renderResults(input.value);
+      }
+    };
+
+    const syncCloseState = () => {
+      showAllCurrent = false;
+      input.value = '';
+      if (clearBtn) clearBtn.hidden = true;
+      if (helperText) helperText.hidden = false;
+      results.replaceChildren();
+      announceStatus('', true);
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    };
+
+    trigger.addEventListener('click', syncOpenState);
+    cancel.addEventListener('click', syncCloseState);
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => applyQuery(''));
+    }
+
+    input.addEventListener('focus', () => {
+      loadIndex();
+    });
+
+    input.addEventListener('input', () => {
+      showAllCurrent = false;
+      renderResults(input.value);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (event.isComposing || event.keyCode === 229) {
+          return;
+        }
+        const firstLink = results.querySelector('a[href]');
+        if (firstLink) {
+          firstLink.focus();
+        }
+      }
+    });
+
+    wrapper.addEventListener('click', (event) => {
+      const chip = event.target.closest('[data-search-query]');
+      if (!chip) return;
+      const query = chip.dataset.searchQuery || '';
+      if (query) {
+        applyQuery(query);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) {
+        return;
+      }
+
+      if (event.key === 'Escape' && isSearchOpen()) {
+        event.preventDefault();
+        cancel.click();
+        return;
+      }
+
+      const target = event.target;
+      const isEditable =
+        target &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT');
+
+      if (!isSearchOpen() && !isEditable) {
+        const isCmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+        const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey;
+        if (isCmdK || isSlash) {
+          event.preventDefault();
+          trigger.click();
         }
       }
     });
